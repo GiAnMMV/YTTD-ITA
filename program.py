@@ -2,6 +2,7 @@ import json
 import lzstring
 import os
 import sys
+import time
 
 HEADERLENGTH = 16
 KEY = 0xd41d8cd98f00b204e9800998ecf8427e
@@ -30,38 +31,46 @@ def json2cte(file):
 def cte2json(file):
     return json.dumps(json.loads(lzstring.LZString().decompressFromBase64(B64)), indent=2, ensure_ascii=False)
 
-loop = (__name__ == '__main__')
-while loop:
-    os.system('cls' if os.name == 'nt' else 'clear')
-    if len(sys.argv) <= 1:
-        sel = input('[I] Compress images.\n[T] Compress text.\n[C] Close.\n').lower()
-    else:
-        sel = sys.argv[1]
-        sys.argv.pop(1)
-        loop = False
-    
-    if sel == 'c': break
-    
-    if 'i' in sel:
-        for d in os.walk('www\\img'):
-            for i in d[2]:
-                if i.endswith('.png'):
-                    path = os.path.join(d[0][4:], i)
-                    f = open('www\\' + path, 'rb')
-                    rpgmvp = encrypter(f.read())
-                    f.close()
+if len(sys.argv) <= 1:
+    sel = 'it'
+else:
+    sel = sys.argv[1]
+    sys.argv.pop(1)
+    loop = False
 
-                    os.makedirs(GAMEDIR + d[0], exist_ok=True)
-                    f = open(GAMEDIR + path[:-4] + '.rpgmvp', 'wb')
-                    f.write(rpgmvp)
-                    print(GAMEDIR + path[:-4] + '.rpgmvp')
-                    f.close()
-    if 't' in sel:
-        path = 'languages\\IT.json'
-        f = open(path, 'r', encoding='utf-8')
-        cte = json2cte(f.read())
+if 'i' in sel:
+    try:
+        with open('last_used.txt', 'r') as f:
+            last_time = float(f.read())
+            f.close()
+    except FileNotFoundError:
+        last_time = 0
+        
+    with open('last_used.txt', 'w') as f:
+        f.write(str(time.time()))
         f.close()
+    
+    for d in os.walk('www\\img'):
+        for i in d[2]:
+            if i.endswith('.png'):
+                path = os.path.join(d[0][4:], i)
+                if os.path.getmtime('www\\' + path) < last_time:
+                    continue
+                f = open('www\\' + path, 'rb')
+                rpgmvp = encrypter(f.read())
+                f.close()
 
-        f = open(GAMEDIR + path[:-5] + '.cte', 'w')
-        f.write(cte)
-        f.close()
+                os.makedirs(GAMEDIR + d[0][4:], exist_ok=True)
+                f = open(GAMEDIR + path[:-4] + '.rpgmvp', 'wb')
+                f.write(rpgmvp)
+                print(GAMEDIR + path[:-4] + '.rpgmvp')
+                f.close()
+if 't' in sel:
+    path = 'languages\\IT.json'
+    f = open('www\\' + path, 'r', encoding='utf-8')
+    cte = json2cte(f.read())
+    f.close()
+
+    f = open(GAMEDIR + path[:-5] + '.cte', 'w')
+    f.write(cte)
+    f.close()
